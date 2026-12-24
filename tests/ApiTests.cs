@@ -94,6 +94,25 @@ public class ApiTests
     }
 
     [TestMethod]
+    public async Task KeepsTheHistoryInOrderWhenRequestsArriveTogether()
+    {
+        for (var round = 0; round < 20; round++)
+        {
+            var id = await Create(Example with { Day = new DateOnly(2026, 1, 1) });
+
+            // Whichever comes second: the offer is refused if the interview is already there.
+            await Task.WhenAll(
+                client.PutAsJsonAsync($"{Applications}/{id}",
+                    Example with { Status = "interview", Day = new DateOnly(2026, 6, 1) }),
+                client.PutAsJsonAsync($"{Applications}/{id}",
+                    Example with { Status = "offer", Day = new DateOnly(2026, 2, 1) }));
+
+            var days = database.Find(id)!.History.Select(change => change.Day).ToList();
+            CollectionAssert.AreEqual(days.Order().ToList(), days);
+        }
+    }
+
+    [TestMethod]
     public async Task DeletesTheHistoryTogetherWithTheApplication()
     {
         var id = await Create(Example with { Day = new DateOnly(2026, 3, 1) });

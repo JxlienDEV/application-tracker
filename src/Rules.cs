@@ -47,10 +47,10 @@ public static class Rules
     }
 
     /// <summary>A new status must not be older than the last one, or the history would be out of order.</summary>
-    public static string? FindOrderError(ApplicationInput input, ApplicationDetails current)
+    public static string? FindOrderError(ApplicationInput input, List<StatusChange> history)
     {
-        var lastDay = current.History[^1].Day;
-        if (input.Status == current.Application.Status || (input.Day ?? Today) >= lastDay) return null;
+        var lastDay = history[^1].Day;
+        if (input.Status == history[^1].Status || (input.Day ?? Today) >= lastDay) return null;
         return $"The day cannot be before the last change on {lastDay:yyyy-MM-dd}.";
     }
 

@@ -35,15 +35,21 @@ public class DatabaseTests
         using var database = new Database(name, inMemory: true);
         using var connection = new SqliteConnection($"Data Source={name};Mode=Memory;Cache=Shared");
         connection.Open();
+        var input = new ApplicationInput("Example Software", "Apprentice", Status: "sent");
+        var id = database.Create(input);
+        // From here on, the database refuses every new history entry.
         using var command = connection.CreateCommand();
-        command.CommandText = "DROP TABLE status_changes";
+        command.CommandText = """
+            CREATE TRIGGER refuse BEFORE INSERT ON status_changes
+            BEGIN SELECT RAISE(ABORT, 'refused by the test'); END
+            """;
         command.ExecuteNonQuery();
 
-        Assert.ThrowsExactly<SqliteException>(() =>
-            database.Create(new ApplicationInput("Example Software", "Apprentice", Status: "sent")));
+        Assert.ThrowsExactly<SqliteException>(() => database.Create(input));
+        Assert.ThrowsExactly<SqliteException>(() => database.Update(id, input with { Status = "offer" }));
 
-        command.CommandText = "SELECT COUNT(*) FROM applications";
-        Assert.AreEqual(0L, command.ExecuteScalar());
+        // The failed Create added no application and the failed Update left the status as it was.
+        Assert.AreEqual("sent", database.List().Single().Status);
     }
 
     [TestMethod]

@@ -66,15 +66,11 @@ public static class Server
 
         app.MapPut("/api/applications/{id:int}", (int id, ApplicationInput body) =>
         {
-            var current = database.Find(id);
-            if (current is null) return UnknownId(id);
-
             var input = Rules.Trim(body);
-            var error = Rules.FindError(input) ?? Rules.FindOrderError(input, current);
+            var error = Rules.FindError(input) ?? database.Update(id, input);
             if (error is not null) return Results.BadRequest(new { error });
 
-            database.Update(id, input);
-            return Results.Ok(database.Find(id));
+            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id);
         });
 
         app.MapDelete("/api/applications/{id:int}", (int id) =>

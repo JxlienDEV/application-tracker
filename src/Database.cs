@@ -91,16 +91,7 @@ public sealed class Database : IDisposable
         if (!reader.Read()) return null;
         var application = ReadApplication(reader);
 
-        using var historyCommand = Command(connection,
-            "SELECT status, day FROM status_changes WHERE application_id = $id ORDER BY id",
-            ("$id", id));
-        using var historyReader = historyCommand.ExecuteReader();
-        var history = new List<StatusChange>();
-        while (historyReader.Read())
-        {
-            history.Add(new StatusChange(historyReader.GetString(0), historyReader.GetFieldValue<DateOnly>(1)));
-        }
-        return new ApplicationDetails(application, history);
+        return new ApplicationDetails(application, ReadHistory(connection, id));
     }
 
     /// <summary>Saves a new application with its first history entry and returns the new id.</summary>
@@ -126,14 +117,18 @@ public sealed class Database : IDisposable
     }
 
     /// <summary>Changes an application. A different status also gets a new history entry.</summary>
-    public void Update(int id, ApplicationInput input)
+    /// <returns>A message if the day does not fit the history. An unknown id changes nothing.</returns>
+    public string? Update(int id, ApplicationInput input)
     {
         using var connection = Open();
+        // Only one transaction can write at a time. Reading the history inside it means that
+        // no other request can change the history between the check and the update.
         using var transaction = connection.BeginTransaction();
 
-        using var select = Command(connection, "SELECT status FROM applications WHERE id = $id", ("$id", id));
-        var oldStatus = (string?)select.ExecuteScalar();
-        if (oldStatus is null) return;
+        var history = ReadHistory(connection, id);
+        if (history.Count == 0) return null;
+        var error = Rules.FindOrderError(input, history);
+        if (error is not null) return error;
 
         using var update = Command(connection, """
             UPDATE applications
@@ -146,8 +141,9 @@ public sealed class Database : IDisposable
             ("$id", id));
         update.ExecuteNonQuery();
 
-        if (input.Status != oldStatus) AddStatusChange(connection, id, input);
+        if (input.Status != history[^1].Status) AddStatusChange(connection, id, input);
         transaction.Commit();
+        return null;
     }
 
     /// <summary>Deletes an application. ON DELETE CASCADE removes its history as well.</summary>
@@ -184,6 +180,17 @@ public sealed class Database : IDisposable
         // The average of no rows is NULL in SQL, which arrives here as DBNull.
         var average = averageCommand.ExecuteScalar() as double?;
         return new Statistics(counts, average);
+    }
+
+    private static List<StatusChange> ReadHistory(SqliteConnection connection, int id)
+    {
+        using var command = Command(connection,
+            "SELECT status, day FROM status_changes WHERE application_id = $id ORDER BY id",
+            ("$id", id));
+        using var reader = command.ExecuteReader();
+        var history = new List<StatusChange>();
+        while (reader.Read()) history.Add(new StatusChange(reader.GetString(0), reader.GetFieldValue<DateOnly>(1)));
+        return history;
     }
 
     private static void AddStatusChange(SqliteConnection connection, int id, ApplicationInput input)
