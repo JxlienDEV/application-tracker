@@ -52,6 +52,9 @@ async function loadBoard() {
     ]);
     element('message').textContent = '';
     element('statistics').textContent = describeStatistics(applications.length, statistics);
+    element('waiting').textContent = statistics.waiting.length === 0
+      ? ''
+      : `No answer for 14 days or more: ${statistics.waiting.join(', ')}.`;
     const columns = Object.keys(LABELS).map((status) => createColumn(status, applications));
     element('board').replaceChildren(...(applications.length > 0 ? columns : []));
   } catch (error) {

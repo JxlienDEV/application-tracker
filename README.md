@@ -36,6 +36,8 @@ If you picked a wrong status, "Undo last change" in the dialog removes it from t
 
 The line above the board counts the applications per status. It also shows how many days passed on average between sending an application and the first answer. An interview, an offer and a rejection all count as an answer. If an application was sent more than once, the days count from the first time.
 
+A second line names the companies that have not answered for 14 days or more, so I know where to ask again.
+
 ## API
 
 | Request | Result |
@@ -46,7 +48,7 @@ The line above the board counts the applications per status. It also shows how m
 | `PUT /api/applications/{id}` | Replaces all fields of an application |
 | `DELETE /api/applications/{id}/history/last` | Undoes the last status change and answers with the application |
 | `DELETE /api/applications/{id}` | Deletes an application and its history, answers with 204 |
-| `GET /api/statistics` | Number per status and average days until the first answer |
+| `GET /api/statistics` | Number per status, average days until the first answer and companies without an answer for 14 days |
 
 `POST` and `PUT` expect a body like this:
 

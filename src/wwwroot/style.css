@@ -34,6 +34,7 @@ h3 { font-size: 1rem; }
 #message { position: sticky; top: 1rem; background: var(--background); }
 
 #statistics { margin: 1.5rem 0; }
+#waiting:not(:empty) { margin: -0.75rem 0 1.5rem; font-weight: bold; overflow-wrap: anywhere; }
 
 button, input, select, textarea {
   min-height: 2.75rem;

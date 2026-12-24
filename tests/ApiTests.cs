@@ -221,6 +221,20 @@ public class ApiTests
     }
 
     [TestMethod]
+    public async Task ListsCompaniesWithoutAnAnswerForTwoWeeks()
+    {
+        await Create(Example with { Company = "13 days", Day = Rules.Today.AddDays(-13) });
+        await Create(Example with { Company = "14 days", Day = Rules.Today.AddDays(-14) });
+        await Create(Example with { Company = "30 days", Day = Rules.Today.AddDays(-30) });
+        await Create(Example with { Company = "Not sent", Status = "planned", Day = Rules.Today.AddDays(-30) });
+        await Create(Example with { Company = "Answered", Status = "rejected", Day = Rules.Today.AddDays(-30) });
+
+        var statistics = await client.GetFromJsonAsync<Statistics>("/api/statistics");
+
+        CollectionAssert.AreEqual(new[] { "30 days", "14 days" }, statistics!.Waiting);
+    }
+
+    [TestMethod]
     public async Task HasNoAverageWithoutAnswers()
     {
         await Create(Example);

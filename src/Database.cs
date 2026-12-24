@@ -10,7 +10,7 @@ public record StatusChange(string Status, DateOnly Day);
 
 public record ApplicationDetails(JobApplication Application, List<StatusChange> History);
 
-public record Statistics(Dictionary<string, int> Counts, double? AverageDaysToAnswer);
+public record Statistics(Dictionary<string, int> Counts, double? AverageDaysToAnswer, List<string> Waiting);
 
 /// <summary>All SQL of the app. Values are always parameters ($name), never part of the SQL text.</summary>
 public sealed class Database : IDisposable
@@ -211,7 +211,22 @@ public sealed class Database : IDisposable
             """);
         // The average of no rows is NULL in SQL, which arrives here as DBNull.
         var average = averageCommand.ExecuteScalar() as double?;
-        return new Statistics(counts, average);
+        return new Statistics(counts, average, ListWaiting(connection));
+    }
+
+    /// <summary>Companies that have not answered for two weeks, the longest wait first.</summary>
+    private static List<string> ListWaiting(SqliteConnection connection)
+    {
+        using var command = Command(connection, $"""
+            SELECT company FROM ({SelectApplications} GROUP BY a.id)
+            WHERE status = 'sent' AND days_since_change >= 14
+            ORDER BY days_since_change DESC
+            """,
+            ("$today", Rules.Today));
+        using var reader = command.ExecuteReader();
+        var companies = new List<string>();
+        while (reader.Read()) companies.Add(reader.GetString(0));
+        return companies;
     }
 
     private static List<StatusChange> ReadHistory(SqliteConnection connection, int id)
