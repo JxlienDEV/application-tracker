@@ -109,8 +109,13 @@ function describeDays(days) {
 
 async function openApplication(id) {
   try {
-    openDialog(await request('GET', `/api/applications/${id}`));
+    const details = await request('GET', `/api/applications/${id}`);
+    element('message').textContent = '';
+    openDialog(details);
   } catch (error) {
+    // The application may have been deleted in another tab. Loading the board again removes its card.
+    await loadBoard();
+    focusCard(id);
     element('message').textContent = error.message;
   }
 }
@@ -185,6 +190,8 @@ async function change(action) {
   } catch (error) {
     showConfirmation(false);
     element('form-error').textContent = error.message;
+    // On a small screen the end of the dialog is not visible while a field at the top has the focus.
+    element('form-error').scrollIntoView({ block: 'nearest' });
   } finally {
     busy = false;
   }

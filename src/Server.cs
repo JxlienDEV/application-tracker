@@ -52,7 +52,7 @@ public static class Server
         app.MapGet("/api/applications", () => database.List());
 
         app.MapGet("/api/applications/{id:int}", (int id) =>
-            database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id));
+            database.Find(id) is { } details ? Results.Ok(details) : UnknownId());
 
         app.MapPost("/api/applications", (ApplicationInput body) =>
         {
@@ -70,18 +70,18 @@ public static class Server
             var error = Rules.FindError(input) ?? database.Update(id, input);
             if (error is not null) return Results.BadRequest(new { error });
 
-            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id);
+            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId();
         });
 
         app.MapDelete("/api/applications/{id:int}", (int id) =>
-            database.Delete(id) ? Results.NoContent() : UnknownId(id));
+            database.Delete(id) ? Results.NoContent() : UnknownId());
 
         app.MapDelete("/api/applications/{id:int}/history/last", (int id) =>
         {
             var error = database.UndoLastChange(id);
             if (error is not null) return Results.BadRequest(new { error });
 
-            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id);
+            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId();
         });
 
         app.MapGet("/api/statistics", () => database.GetStatistics());
@@ -89,6 +89,6 @@ public static class Server
         return app;
     }
 
-    private static IResult UnknownId(int id) =>
-        Results.NotFound(new { error = $"There is no application with the id {id}." });
+    private static IResult UnknownId() =>
+        Results.NotFound(new { error = "This application does not exist. It may have been deleted." });
 }

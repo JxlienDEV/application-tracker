@@ -273,7 +273,7 @@ public class ApiTests
     [TestMethod]
     public async Task AnswersUnknownIdsWith404()
     {
-        const string message = "There is no application with the id 99.";
+        const string message = "This application does not exist. It may have been deleted.";
 
         await AssertError(await client.GetAsync($"{Applications}/99"), HttpStatusCode.NotFound, message);
         await AssertError(await client.PutAsJsonAsync($"{Applications}/99", Example), HttpStatusCode.NotFound, message);
