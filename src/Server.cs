@@ -48,6 +48,8 @@ public static class Server
         {
             // Only files of this app may run or load, and no other website may show the page inside a frame.
             context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
+            // The browser has to ask for the current files, otherwise it can keep an old page after an update.
+            context.Response.Headers.CacheControl = "no-cache";
             await next(context);
         });
 
