@@ -1,0 +1,127 @@
+# Application Tracker
+
+[![Tests](https://github.com/JxlienDEV/application-tracker/actions/workflows/test.yml/badge.svg)](https://github.com/JxlienDEV/application-tracker/actions/workflows/test.yml)
+
+A web app that runs on your own computer and keeps a list of your job applications. After a few weeks of applying it is easy to forget who has answered and how long the others have been silent. The board shows both, and the data stays in one file on your disk.
+
+![Board with five columns: planned, sent, interview, offer and rejected. Each card shows a company, a position, a city and the days since the last status change.](docs/screenshot.png)
+
+The companies in the picture are invented. They come from the demo option.
+
+## Start
+
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then:
+
+```
+git clone https://github.com/JxlienDEV/application-tracker.git
+cd application-tracker
+dotnet run --project src
+```
+
+The program prints the path of its database and the address to open, normally http://localhost:5080.
+
+Options come after `--`, for example `dotnet run --project src -- --demo`.
+
+| Option | Effect |
+|---|---|
+| `--demo` | Uses invented applications in memory. Your own data is not touched and changes are lost at the end. |
+| `--database <file>` | Uses this database file. The default is `application-tracker/applications.db` in the local application data folder of your user. |
+| `--port <number>` | Uses a different port than 5080. |
+
+## Using the board
+
+Click a card, or select it with Tab and press Enter, to change the application, read its history or delete it. When you pick a new status you can also enter the day it happened, so applications from last month can be added with their real dates.
+
+The line above the board counts the applications per status. It also shows how many days passed on average between sending an application and the first answer. An interview, an offer and a rejection all count as an answer.
+
+## API
+
+| Request | Result |
+|---|---|
+| `GET /api/applications` | All applications, latest status change first |
+| `GET /api/applications/{id}` | One application with its history |
+| `POST /api/applications` | Creates an application, answers with 201 |
+| `PUT /api/applications/{id}` | Replaces all fields of an application |
+| `DELETE /api/applications/{id}` | Deletes an application and its history, answers with 204 |
+| `GET /api/statistics` | Number per status and average days until the first answer |
+
+`POST` and `PUT` expect a body like this:
+
+```json
+{
+  "company": "Example Software",
+  "position": "Apprentice software developer",
+  "city": "Kassel",
+  "link": "https://example.com/jobs",
+  "notes": "",
+  "status": "sent",
+  "day": "2026-03-02"
+}
+```
+
+`company`, `position` and `status` are required. `status` is `planned`, `sent`, `interview`, `offer` or `rejected`. `day` is the day of the status change. Without it, today is used, and if the status stays the same it is not saved.
+
+Wrong input gets status 400 and an unknown id gets 404, both with an `error` message. A body that is not marked as JSON gets 415.
+
+## Database
+
+SQLite with two tables:
+
+- `applications`: id, company, position, city, link, notes, status, created
+- `status_changes`: id, application_id, status, day
+
+`application_id` is a foreign key. One application has one or more status changes, and deleting the application deletes them too. A new application or a new status is written to both tables in one transaction, so the board and the history cannot disagree.
+
+The average in the statistics joins the history with itself, because the day of sending and the day of the answer are two rows of the same table:
+
+```sql
+SELECT AVG(days) FROM (
+    SELECT julianday(MIN(answer.day)) - julianday(MIN(sent.day)) AS days
+    FROM status_changes AS sent
+    JOIN status_changes AS answer
+      ON answer.application_id = sent.application_id AND answer.id > sent.id
+    WHERE sent.status = 'sent' AND answer.status IN ('interview', 'offer', 'rejected')
+    GROUP BY sent.application_id
+)
+```
+
+## How it is built
+
+The server is C# with ASP.NET Core. The page is plain HTML, CSS and JavaScript without a build step. The only package the app needs is [Microsoft.Data.Sqlite](https://www.nuget.org/packages/Microsoft.Data.Sqlite).
+
+| File | Content |
+|---|---|
+| `src/Program.cs` | Reads the options and starts the server |
+| `src/Server.cs` | The API and the protection against other websites |
+| `src/Rules.cs` | Checks the input |
+| `src/Database.cs` | All SQL |
+| `src/DemoData.cs` | The invented applications |
+| `src/wwwroot/` | The page |
+| `tests/` | Tests for the rules, the database and the API |
+
+### Protection against other websites
+
+The server only listens on your own computer, but any website open in your browser could try to send requests to it. Three things stop that:
+
+- Only the host name `localhost` is accepted. A website that points its own domain at your computer gets status 400.
+- Data must be sent as JSON. For JSON, `PUT` and `DELETE`, a browser first asks the server if another website may do this, and this server never agrees.
+- Other websites cannot show the page inside a frame.
+
+## Limits
+
+- There are no accounts. Everyone who can use your computer account can read the data.
+- The database file is not encrypted.
+- History entries cannot be edited. A status picked by mistake stays in the history and in the average after you change it back.
+- Only one status fits at a time, so a second interview is a case for the notes.
+
+## Tests
+
+```
+dotnet test
+```
+
+The API tests start the real server on a free port with an empty database in memory and send HTTP requests to it.
+
+## License
+
+[MIT](LICENSE)
