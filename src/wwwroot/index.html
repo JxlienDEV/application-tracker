@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Application Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Application Tracker</h1>
+      <button type="button" id="add">Add application</button>
+    </header>
+
+    <p id="message" role="alert"></p>
+    <p id="statistics"></p>
+    <div id="board"></div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+
+    <form id="form">
+      <label>Company (required) <input name="company" required></label>
+      <label>Position (required) <input name="position" required></label>
+      <label>City <input name="city"></label>
+      <label>Link to the job ad <input name="link" inputmode="url" placeholder="https://"></label>
+      <label>Status <select name="status" id="status"></select></label>
+      <label id="day-field">Status since (empty means today) <input name="day" id="day" type="date"></label>
+      <label class="wide">Notes <textarea name="notes" rows="4"></textarea></label>
+      <a id="open-link" class="wide" target="_blank" rel="noopener noreferrer"></a>
+    </form>
+
+    <section id="history-section">
+      <h3>History</h3>
+      <ol id="history"></ol>
+    </section>
+
+    <p id="form-error" role="alert"></p>
+
+    <div class="buttons" id="buttons">
+      <button type="submit" form="form" class="main">Save</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button type="button" id="delete">Delete</button>
+    </div>
+    <div class="buttons" id="confirm">
+      <p>Delete this application and its history? This cannot be undone.</p>
+      <button type="button" id="confirm-delete" class="main">Delete</button>
+      <button type="button" id="keep">Keep it</button>
+    </div>
+  </dialog>
+</body>
+</html>

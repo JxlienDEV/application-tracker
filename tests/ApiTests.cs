@@ -192,6 +192,15 @@ public class ApiTests
     }
 
     [TestMethod]
+    public async Task ServesThePageButNotInsideOtherWebsites()
+    {
+        var response = await client.GetAsync("/");
+
+        Assert.Contains("<title>Application Tracker</title>", await response.Content.ReadAsStringAsync());
+        Assert.Contains("frame-ancestors 'none'", response.Headers.GetValues("Content-Security-Policy").Single());
+    }
+
+    [TestMethod]
     [DataRow("other-website.example")]
     [DataRow("127.0.0.1")]
     [DataRow("localhost.other-website.example")]

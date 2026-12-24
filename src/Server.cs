@@ -7,7 +7,8 @@ public static class Server
     /// <summary>Connects the addresses of the API with the database. The caller starts the server.</summary>
     public static WebApplication Create(Database database, string url)
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(
+            new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.WebHost.UseUrls(url);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
@@ -36,6 +37,17 @@ public static class Server
                     new { error = "Send the application as JSON with text fields and the day as YYYY-MM-DD." });
             }
         });
+
+        app.Use(async (context, next) =>
+        {
+            // Only files of this app may run or load, and no other website may show the page inside a frame.
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; frame-ancestors 'none'";
+            await next(context);
+        });
+
+        // Serves the folder wwwroot, with index.html for the address "/".
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
 
         app.MapGet("/api/applications", () => database.List());
 

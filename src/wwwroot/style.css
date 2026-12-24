@@ -1,0 +1,102 @@
+:root {
+  color-scheme: dark;
+  --background: #141414;
+  --box: #232323;
+  --line: #444444;
+  --secondary: #9a9a9a;
+  --text: #ededed;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1rem/1.5 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+main { max-width: 90rem; margin: 0 auto; padding: 2rem 1rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1rem; }
+
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+/* An element with an error message gets a frame, an empty one takes no space. */
+[role="alert"] { margin: 1.5rem 0 0; padding: 0.75rem 1rem; border: 3px double var(--text); }
+[role="alert"]:empty { display: none; }
+
+#statistics { margin: 1.5rem 0; }
+
+button, input, select, textarea {
+  min-height: 2.75rem;
+  border: 1px solid var(--secondary);
+  border-radius: 4px;
+  background: var(--box);
+  color: var(--text);
+  font: inherit;
+}
+button { padding: 0 1rem; cursor: pointer; }
+button:hover { border-color: var(--text); }
+button.main { background: var(--text); color: var(--background); }
+
+/* Board: one column per status, below each other on small screens. */
+
+#board { display: grid; gap: 2rem; }
+#board h2 { padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+#board ul { display: grid; gap: 0.75rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.none { margin: 0.75rem 0 0; color: var(--secondary); }
+
+.card { display: grid; gap: 0.125rem; width: 100%; padding: 0.75rem; text-align: left; }
+.secondary { color: var(--secondary); }
+
+/* The fill and the line of a card repeat the status, so it is visible without colors. */
+.card.planned { border-style: dashed; background: transparent; }
+.card.sent { border-color: var(--line); }
+.card.interview { border: 3px double var(--text); }
+.card.offer { background: var(--text); color: var(--background); }
+.card.offer .secondary { color: var(--line); }
+.card.rejected { border-color: var(--line); background: transparent; color: var(--secondary); }
+.card:hover { border-color: var(--text); }
+
+@media (min-width: 60rem) {
+  #board { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+}
+
+/* Dialog */
+
+dialog {
+  width: min(44rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  padding: 1.5rem 1rem;
+  border: 1px solid var(--secondary);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--text);
+}
+dialog::backdrop { background: rgb(0 0 0 / 70%); }
+
+form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+label { color: var(--secondary); }
+input, select, textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.5rem 0.75rem; }
+textarea { resize: vertical; }
+a { color: var(--text); }
+
+#history-section { margin-top: 1.5rem; }
+#history { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+#history li { display: flex; gap: 1.5rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+.buttons p { flex-basis: 100%; margin: 0; }
+#delete { margin-left: auto; }
+
+@media (min-width: 40rem) {
+  dialog { padding: 1.5rem; }
+  form { grid-template-columns: 1fr 1fr; align-items: end; }
+  .wide { grid-column: 1 / -1; }
+}
