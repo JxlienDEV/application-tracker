@@ -25,8 +25,8 @@ Options come after `--`, for example `dotnet run --project src -- --demo`.
 | Option | Effect |
 |---|---|
 | `--demo` | Uses invented applications in memory. Your own data is not touched and changes are lost at the end. |
-| `--database <file>` | Uses this database file. The default is `application-tracker/applications.db` in the local application data folder of your user. |
-| `--port <number>` | Uses a different port than 5080. |
+| `--database <file>` | Uses this database file. A relative path starts in the current folder. The default is `application-tracker/applications.db` in the local application data folder of your user. |
+| `--port <number>` | Uses a different port than 5080, from 1 to 65535. |
 
 ## Using the board
 
