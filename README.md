@@ -32,7 +32,7 @@ Options come after `--`, for example `dotnet run --project src -- --demo`.
 
 Click a card, or select it with Tab and press Enter, to change the application, read its history or delete it. When you pick a new status you can also enter the day it happened, so applications from last month can be added with their real dates.
 
-The line above the board counts the applications per status. It also shows how many days passed on average between sending an application and the first answer. An interview, an offer and a rejection all count as an answer.
+The line above the board counts the applications per status. It also shows how many days passed on average between sending an application and the first answer. An interview, an offer and a rejection all count as an answer. If an application was sent more than once, the days count from the first time.
 
 ## API
 

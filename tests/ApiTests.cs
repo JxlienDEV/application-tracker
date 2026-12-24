@@ -151,6 +151,26 @@ public class ApiTests
     }
 
     [TestMethod]
+    public async Task CountsFromTheFirstSending()
+    {
+        var id = await Create(Example with { Day = new DateOnly(2026, 1, 1) });
+        await Change(id, Example with { Status = "planned", Day = new DateOnly(2026, 1, 2) });
+        await Change(id, Example with { Day = new DateOnly(2026, 3, 1) });
+        await Change(id, Example with { Status = "interview", Day = new DateOnly(2026, 3, 11) });
+
+        Assert.AreEqual(69.0, database.GetStatistics().AverageDaysToAnswer);
+    }
+
+    [TestMethod]
+    public async Task IgnoresAnswersBeforeTheSending()
+    {
+        var id = await Create(Example with { Status = "interview", Day = new DateOnly(2026, 1, 1) });
+        await Change(id, Example with { Day = new DateOnly(2026, 1, 5) });
+
+        Assert.IsNull(database.GetStatistics().AverageDaysToAnswer);
+    }
+
+    [TestMethod]
     public async Task HasNoAverageWithoutAnswers()
     {
         await Create(Example);
