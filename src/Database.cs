@@ -43,6 +43,8 @@ public sealed class Database : IDisposable
         JOIN status_changes AS c ON c.application_id = a.id
         """;
 
+    private const string LastChange = "(SELECT MAX(id) FROM status_changes WHERE application_id = $id)";
+
     private readonly string connectionString;
     private readonly SqliteConnection keepOpen;
 
@@ -116,7 +118,10 @@ public sealed class Database : IDisposable
         return id;
     }
 
-    /// <summary>Changes an application. A different status also gets a new history entry.</summary>
+    /// <summary>
+    /// Changes an application. A different status also gets a new history entry.
+    /// With the same status, a day corrects the last entry.
+    /// </summary>
     /// <returns>A message if the day does not fit the history. An unknown id changes nothing.</returns>
     public string? Update(int id, ApplicationInput input)
     {
@@ -142,6 +147,33 @@ public sealed class Database : IDisposable
         update.ExecuteNonQuery();
 
         if (input.Status != history[^1].Status) AddStatusChange(connection, id, input);
+        else if (input.Day is not null)
+        {
+            using var correct = Command(connection, "UPDATE status_changes SET day = $day WHERE id = " + LastChange,
+                ("$day", input.Day), ("$id", id));
+            correct.ExecuteNonQuery();
+        }
+        transaction.Commit();
+        return null;
+    }
+
+    /// <summary>Removes the last history entry and goes back to the status before it.</summary>
+    /// <returns>A message if there is no status to go back to. An unknown id changes nothing.</returns>
+    public string? UndoLastChange(int id)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+
+        var history = ReadHistory(connection, id);
+        if (history.Count == 0) return null;
+        if (history.Count == 1) return "The first status cannot be undone.";
+
+        using var delete = Command(connection, "DELETE FROM status_changes WHERE id = " + LastChange, ("$id", id));
+        delete.ExecuteNonQuery();
+        using var update = Command(connection, "UPDATE applications SET status = $status WHERE id = $id",
+            ("$status", history[^2].Status), ("$id", id));
+        update.ExecuteNonQuery();
+
         transaction.Commit();
         return null;
     }

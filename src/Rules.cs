@@ -2,7 +2,7 @@ namespace ApplicationTracker;
 
 /// <summary>
 /// What the page sends to create or change an application.
-/// Missing text is empty, a missing day means today.
+/// Missing text is empty. A missing day means today for a new status and no correction for the same status.
 /// </summary>
 public record ApplicationInput(
     string Company = "",
@@ -46,12 +46,15 @@ public static class Rules
         return null;
     }
 
-    /// <summary>A new status must not be older than the last one, or the history would be out of order.</summary>
+    /// <summary>
+    /// Keeps the history in order. A new status must not be older than the last entry.
+    /// If the status stays the same, the day corrects the last entry and is compared with the one before it.
+    /// </summary>
     public static string? FindOrderError(ApplicationInput input, List<StatusChange> history)
     {
-        var lastDay = history[^1].Day;
-        if (input.Status == history[^1].Status || (input.Day ?? Today) >= lastDay) return null;
-        return $"The day cannot be before the last change on {lastDay:yyyy-MM-dd}.";
+        var earlier = input.Status == history[^1].Status ? history[..^1] : history;
+        if (earlier.Count == 0 || (input.Day ?? Today) >= earlier[^1].Day) return null;
+        return $"The day cannot be before the change on {earlier[^1].Day:yyyy-MM-dd}. If that day is wrong, correct it first.";
     }
 
     // The page shows the link to click on. A link like "javascript:..." would run code there.

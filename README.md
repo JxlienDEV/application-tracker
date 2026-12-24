@@ -32,6 +32,8 @@ Options come after `--`, for example `dotnet run --project src -- --demo`.
 
 Click a card, or select it with Tab and press Enter, to change the application, read its history or delete it. When you pick a new status you can also enter the day it happened, so applications from last month can be added with their real dates.
 
+If you picked a wrong status, "Undo last change" in the dialog removes it from the history and goes back to the one before. A wrong day can be corrected in the same field as long as no newer status follows it.
+
 The line above the board counts the applications per status. It also shows how many days passed on average between sending an application and the first answer. An interview, an offer and a rejection all count as an answer. If an application was sent more than once, the days count from the first time.
 
 ## API
@@ -42,6 +44,7 @@ The line above the board counts the applications per status. It also shows how m
 | `GET /api/applications/{id}` | One application with its history |
 | `POST /api/applications` | Creates an application, answers with 201 |
 | `PUT /api/applications/{id}` | Replaces all fields of an application |
+| `DELETE /api/applications/{id}/history/last` | Undoes the last status change and answers with the application |
 | `DELETE /api/applications/{id}` | Deletes an application and its history, answers with 204 |
 | `GET /api/statistics` | Number per status and average days until the first answer |
 
@@ -59,7 +62,7 @@ The line above the board counts the applications per status. It also shows how m
 }
 ```
 
-`company`, `position` and `status` are required. `status` is `planned`, `sent`, `interview`, `offer` or `rejected`. `day` is the day of the status change. Without it, the server uses today. It is ignored if the status stays the same.
+`company`, `position` and `status` are required. `status` is `planned`, `sent`, `interview`, `offer` or `rejected`. `day` is the day of the status change. Without it, the server uses today. If the status stays the same, `day` corrects the day of the last change and can be left out.
 
 Wrong input gets status 400 and an unknown id gets 404, both with an `error` message. A body that is not marked as JSON gets 415.
 
@@ -111,7 +114,7 @@ The server only listens on your own computer, but any website open in your brows
 
 - There are no accounts. Everyone who can use your computer account can read the data.
 - The database file is not encrypted.
-- History entries cannot be edited. A status picked by mistake stays in the history and in the average after you change it back.
+- Only the last history entry can be corrected or undone. To reach an older one, the newer ones have to be undone first and entered again.
 - An application has one status at a time. A second interview can only be written into the notes.
 
 ## Tests

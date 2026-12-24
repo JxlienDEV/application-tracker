@@ -28,7 +28,7 @@
       <label>City <input name="city"></label>
       <label>Link to the job ad <input name="link" inputmode="url" placeholder="https://"></label>
       <label>Status <select name="status" id="status"></select></label>
-      <label id="day-field">Status since (empty means today) <input name="day" id="day" type="date"></label>
+      <label>Status since <span id="day-hint">(empty means today)</span> <input name="day" id="day" type="date"></label>
       <label class="wide">Notes <textarea name="notes" rows="4"></textarea></label>
       <a id="open-link" class="wide" target="_blank" rel="noopener noreferrer"></a>
     </form>
@@ -37,6 +37,7 @@
       <h3>History</h3>
       <ol id="history"></ol>
       <p id="created"></p>
+      <button type="button" id="undo">Undo last change</button>
     </section>
 
     <p id="form-error" role="alert"></p>

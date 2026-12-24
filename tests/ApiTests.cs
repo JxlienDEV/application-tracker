@@ -89,8 +89,58 @@ public class ApiTests
         var response = await client.PutAsJsonAsync($"{Applications}/{id}",
             Example with { Status = "offer", Day = new DateOnly(2026, 3, 9) });
 
-        await AssertError(response, HttpStatusCode.BadRequest, "The day cannot be before the last change on 2026-03-10.");
+        await AssertError(response, HttpStatusCode.BadRequest, 
+            "The day cannot be before the change on 2026-03-10. If that day is wrong, correct it first.");
         Assert.HasCount(1, database.Find(id)!.History);
+    }
+
+    [TestMethod]
+    public async Task UndoesAStatusPickedByMistake()
+    {
+        var sent = Rules.Today.AddDays(-20);
+        var id = await Create(Example with { Day = sent });
+        await Change(id, Example with { Status = "rejected" });
+
+        var response = await client.DeleteAsync($"{Applications}/{id}/history/last");
+
+        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        var details = await response.Content.ReadFromJsonAsync<ApplicationDetails>();
+        Assert.AreEqual("sent", details!.Application.Status);
+        Assert.AreEqual(20, details.Application.DaysSinceChange);
+        Assert.AreEqual(new StatusChange("sent", sent), details.History.Single());
+        Assert.IsNull(database.GetStatistics().AverageDaysToAnswer);
+    }
+
+    [TestMethod]
+    public async Task KeepsTheFirstStatus()
+    {
+        var id = await Create(Example);
+
+        var response = await client.DeleteAsync($"{Applications}/{id}/history/last");
+
+        await AssertError(response, HttpStatusCode.BadRequest, "The first status cannot be undone.");
+        Assert.HasCount(1, database.Find(id)!.History);
+    }
+
+    [TestMethod]
+    public async Task CorrectsTheDayOfTheLastChange()
+    {
+        var id = await Create(Example with { Status = "planned" });
+
+        await Change(id, Example with { Status = "planned", Day = new DateOnly(2026, 3, 1) });
+        await Change(id, Example with { Day = new DateOnly(2026, 3, 9) });
+        var details = await Change(id, Example with { Day = new DateOnly(2026, 3, 5) });
+
+        var expected = new[]
+        {
+            new StatusChange("planned", new DateOnly(2026, 3, 1)), new StatusChange("sent", new DateOnly(2026, 3, 5)),
+        };
+        CollectionAssert.AreEqual(expected, details.History);
+
+        var tooEarly = await client.PutAsJsonAsync($"{Applications}/{id}", Example with { Day = new DateOnly(2026, 2, 28) });
+        await AssertError(tooEarly, HttpStatusCode.BadRequest,
+            "The day cannot be before the change on 2026-03-01. If that day is wrong, correct it first.");
+        CollectionAssert.AreEqual(expected, database.Find(id)!.History);
     }
 
     [TestMethod]
@@ -228,6 +278,8 @@ public class ApiTests
         await AssertError(await client.GetAsync($"{Applications}/99"), HttpStatusCode.NotFound, message);
         await AssertError(await client.PutAsJsonAsync($"{Applications}/99", Example), HttpStatusCode.NotFound, message);
         await AssertError(await client.DeleteAsync($"{Applications}/99"), HttpStatusCode.NotFound, message);
+        await AssertError(
+            await client.DeleteAsync($"{Applications}/99/history/last"), HttpStatusCode.NotFound, message);
     }
 
     [TestMethod]

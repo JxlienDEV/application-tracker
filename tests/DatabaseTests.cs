@@ -33,23 +33,30 @@ public class DatabaseTests
     {
         var name = Guid.NewGuid().ToString();
         using var database = new Database(name, inMemory: true);
-        using var connection = new SqliteConnection($"Data Source={name};Mode=Memory;Cache=Shared");
-        connection.Open();
         var input = new ApplicationInput("Example Software", "Apprentice", Status: "sent");
         var id = database.Create(input);
-        // From here on, the database refuses every new history entry.
-        using var command = connection.CreateCommand();
-        command.CommandText = """
-            CREATE TRIGGER refuse BEFORE INSERT ON status_changes
-            BEGIN SELECT RAISE(ABORT, 'refused by the test'); END
-            """;
-        command.ExecuteNonQuery();
+        Refuse(name, "INSERT ON status_changes");
 
         Assert.ThrowsExactly<SqliteException>(() => database.Create(input));
         Assert.ThrowsExactly<SqliteException>(() => database.Update(id, input with { Status = "offer" }));
 
         // The failed Create added no application and the failed Update left the status as it was.
         Assert.AreEqual("sent", database.List().Single().Status);
+    }
+
+    [TestMethod]
+    public void KeepsTheHistoryWhenUndoFails()
+    {
+        var name = Guid.NewGuid().ToString();
+        using var database = new Database(name, inMemory: true);
+        var input = new ApplicationInput("Example Software", "Apprentice", Status: "sent");
+        var id = database.Create(input);
+        database.Update(id, input with { Status = "offer" });
+        Refuse(name, "UPDATE ON applications");
+
+        Assert.ThrowsExactly<SqliteException>(() => database.UndoLastChange(id));
+
+        Assert.HasCount(2, database.Find(id)!.History);
     }
 
     [TestMethod]
@@ -65,5 +72,16 @@ public class DatabaseTests
             Assert.IsNull(Rules.FindError(new ApplicationInput(
                 item.Company, item.Position, item.City, item.Link, item.Notes, item.Status, days[^1])));
         }
+    }
+
+    /// <summary>Lets every later change of this kind fail, like a full disk in the middle of a transaction.</summary>
+    private static void Refuse(string name, string change)
+    {
+        using var connection = new SqliteConnection($"Data Source={name};Mode=Memory;Cache=Shared");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            $"CREATE TRIGGER refuse BEFORE {change} BEGIN SELECT RAISE(ABORT, 'refused by the test'); END";
+        command.ExecuteNonQuery();
     }
 }

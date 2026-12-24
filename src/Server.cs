@@ -76,6 +76,14 @@ public static class Server
         app.MapDelete("/api/applications/{id:int}", (int id) =>
             database.Delete(id) ? Results.NoContent() : UnknownId(id));
 
+        app.MapDelete("/api/applications/{id:int}/history/last", (int id) =>
+        {
+            var error = database.UndoLastChange(id);
+            if (error is not null) return Results.BadRequest(new { error });
+
+            return database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id);
+        });
+
         app.MapGet("/api/statistics", () => database.GetStatistics());
 
         return app;

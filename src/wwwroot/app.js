@@ -10,7 +10,7 @@ const LABELS = {
 
 const element = (id) => document.getElementById(id);
 
-// The application that is open in the dialog, or null for a new one.
+// The application that is open in the dialog together with its history, or null for a new one.
 let opened = null;
 // True while a request that changes something is running, so a double click does not send it twice.
 let busy = false;
@@ -109,22 +109,21 @@ function describeDays(days) {
 
 async function openApplication(id) {
   try {
-    const { application, history } = await request('GET', `/api/applications/${id}`);
-    openDialog(application, history);
+    openDialog(await request('GET', `/api/applications/${id}`));
   } catch (error) {
     element('message').textContent = error.message;
   }
 }
 
-function openDialog(application, history) {
-  opened = application;
+function openDialog(details) {
+  const application = details?.application;
   const form = element('form');
   form.reset();
   element('dialog-title').textContent = application ? 'Change application' : 'Add application';
   element('form-error').textContent = '';
 
   if (application) {
-    for (const name of ['company', 'position', 'city', 'link', 'status', 'notes']) {
+    for (const name of ['company', 'position', 'city', 'link', 'notes']) {
       form.elements[name].value = application[name];
     }
   }
@@ -135,26 +134,40 @@ function openDialog(application, history) {
   element('open-link').href = link;
   element('open-link').textContent = `Open ${link}`;
 
-  element('history-section').hidden = !application;
-  element('history').replaceChildren(...(history ?? []).map(({ day, status }) => {
-    const item = create('li');
-    item.append(create('span', day, 'secondary'), create('span', LABELS[status]));
-    return item;
-  }));
-
   element('created').textContent = `Added to this list on ${application?.created}.`;
 
   element('delete').hidden = !application;
   showConfirmation(false);
-  showDayField();
+  showStatus(details);
   element('dialog').showModal();
 }
 
-/** The day belongs to a status change, so it is only asked for when the status is new. */
-function showDayField() {
-  const isNew = element('status').value !== opened?.status;
-  element('day-field').hidden = !isNew;
-  if (!isNew) element('day').value = '';
+/** Shows the status and the history. Undo uses it as well, without touching the other fields. */
+function showStatus(details) {
+  opened = details;
+  const history = details?.history ?? [];
+  element('history-section').hidden = !details;
+  element('history').replaceChildren(...history.map(({ day, status }) => {
+    const item = create('li');
+    item.append(create('span', day, 'secondary'), create('span', LABELS[status]));
+    return item;
+  }));
+  // The first entry has to stay, because every application needs a status.
+  element('undo').hidden = history.length < 2;
+
+  if (details) element('status').value = details.application.status;
+  showDay();
+}
+
+/** With the current status, the field shows its day to correct it. A new status starts with an empty day. */
+function showDay() {
+  const day = element('day');
+  const isNew = element('status').value !== opened?.application.status;
+  if (!isNew) day.value = opened.history.at(-1).day;
+  // Only a day that belongs to the current status is required, so this does not clear a day typed for a new one.
+  else if (day.required) day.value = '';
+  day.required = !isNew;
+  element('day-hint').hidden = !isNew;
 }
 
 function showConfirmation(visible) {
@@ -166,13 +179,9 @@ function showConfirmation(visible) {
 async function change(action) {
   if (busy) return;
   busy = true;
+  element('form-error').textContent = '';
   try {
-    const result = await action();
-    element('dialog').close();
-    await loadBoard();
-    // The board was built again, so the keyboard focus has to be set again as well.
-    const card = result && element(`application-${result.application.id}`);
-    (card ?? element('add')).focus();
+    await action();
   } catch (error) {
     showConfirmation(false);
     element('form-error').textContent = error.message;
@@ -181,18 +190,42 @@ async function change(action) {
   }
 }
 
+async function closeDialog(id) {
+  element('dialog').close();
+  await loadBoard();
+  focusCard(id);
+}
+
+/** loadBoard creates all cards again, so the keyboard focus has to be set again as well. */
+function focusCard(id) {
+  (element(`application-${id}`) ?? element('add')).focus();
+}
+
 function save(event) {
   event.preventDefault();
   const input = Object.fromEntries(new FormData(element('form')));
   // An empty date field gives an empty text, but the API expects a day or null.
   input.day = input.day || null;
-  change(() => (opened
-    ? request('PUT', `/api/applications/${opened.id}`, input)
-    : request('POST', '/api/applications', input)));
+  change(async () => {
+    const { application } = opened
+      ? await request('PUT', `/api/applications/${opened.application.id}`, input)
+      : await request('POST', '/api/applications', input);
+    await closeDialog(application.id);
+  });
+}
+
+function undo() {
+  change(async () => {
+    showStatus(await request('DELETE', `/api/applications/${opened.application.id}/history/last`));
+    // The button is hidden when only one entry is left, and a hidden button cannot keep the focus.
+    element('status').focus();
+    await loadBoard();
+  });
 }
 
 element('status').append(...Object.entries(LABELS).map(([status, label]) => new Option(label, status)));
-element('status').addEventListener('change', showDayField);
+element('status').addEventListener('change', showDay);
+element('undo').addEventListener('click', undo);
 element('add').addEventListener('click', () => openDialog(null));
 element('form').addEventListener('submit', save);
 element('cancel').addEventListener('click', () => element('dialog').close());
@@ -204,7 +237,11 @@ element('keep').addEventListener('click', () => {
   showConfirmation(false);
   element('delete').focus();
 });
-element('confirm-delete').addEventListener('click', () =>
-  change(() => request('DELETE', `/api/applications/${opened.id}`)));
+element('confirm-delete').addEventListener('click', () => change(async () => {
+  await request('DELETE', `/api/applications/${opened.application.id}`);
+  await closeDialog();
+}));
+// Undo creates the cards again while the dialog is open, so the browser cannot find the old card for the focus.
+element('dialog').addEventListener('close', () => focusCard(opened?.application.id));
 
 loadBoard();
