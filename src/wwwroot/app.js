@@ -142,6 +142,8 @@ function openDialog(application, history) {
     return item;
   }));
 
+  element('created').textContent = `Added to this list on ${application?.created}.`;
+
   element('delete').hidden = !application;
   showConfirmation(false);
   showDayField();
