@@ -221,7 +221,9 @@ function save(event) {
   });
 }
 
-function undo() {
+function undo(event) {
+  // The second click of a double click would undo another change.
+  if (event.detail > 1) return;
   change(async () => {
     showStatus(await request('DELETE', `/api/applications/${opened.application.id}/history/last`));
     // The button is hidden when only one entry is left, and a hidden button cannot keep the focus.
