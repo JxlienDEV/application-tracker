@@ -283,6 +283,13 @@ public class ApiTests
     }
 
     [TestMethod]
+    public async Task ExplainsAnIdThatIsTooLarge()
+    {
+        await AssertError(await client.GetAsync($"{Applications}/99999999999"), HttpStatusCode.NotFound,
+            "The server cannot answer this request (status 404).");
+    }
+
+    [TestMethod]
     public async Task ServesThePageButNotInsideOtherWebsites()
     {
         var response = await client.GetAsync("/");

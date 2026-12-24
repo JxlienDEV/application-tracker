@@ -11,6 +11,8 @@ public static class Server
             new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.WebHost.UseUrls(url);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
+        // Program.cs reports a failed start in one line, so the long version is not needed.
+        builder.Logging.AddFilter("Microsoft.Extensions.Hosting", LogLevel.None);
 
         // Another website can point its own domain at 127.0.0.1, but the Host header still names that domain.
         builder.Services.Configure<HostFilteringOptions>(options => options.AllowedHosts = ["localhost"]);
@@ -37,6 +39,10 @@ public static class Server
                     new { error = "Send the application as JSON with text fields and the day as YYYY-MM-DD." });
             }
         });
+
+        // Errors without a text, for example for an id that is too large for a number, get one here.
+        app.UseStatusCodePages(context => context.HttpContext.Response.WriteAsJsonAsync(
+            new { error = $"The server cannot answer this request (status {context.HttpContext.Response.StatusCode})." }));
 
         app.Use(async (context, next) =>
         {
