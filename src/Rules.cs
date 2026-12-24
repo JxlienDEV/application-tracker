@@ -46,6 +46,14 @@ public static class Rules
         return null;
     }
 
+    /// <summary>A new status must not be older than the last one, or the history would be out of order.</summary>
+    public static string? FindOrderError(ApplicationInput input, ApplicationDetails current)
+    {
+        var lastDay = current.History[^1].Day;
+        if (input.Status == current.Application.Status || (input.Day ?? Today) >= lastDay) return null;
+        return $"The day cannot be before the last change on {lastDay:yyyy-MM-dd}.";
+    }
+
     // The page shows the link to click on. A link like "javascript:..." would run code there.
     private static bool IsWebLink(string link) =>
         Uri.TryCreate(link, UriKind.Absolute, out var uri)

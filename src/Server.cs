@@ -1,0 +1,78 @@
+using Microsoft.AspNetCore.HostFiltering;
+
+namespace ApplicationTracker;
+
+public static class Server
+{
+    /// <summary>Connects the addresses of the API with the database. The caller starts the server.</summary>
+    public static WebApplication Create(Database database, string url)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls(url);
+        builder.Logging.SetMinimumLevel(LogLevel.Warning);
+
+        // Another website can point its own domain at 127.0.0.1, but the Host header still names that domain.
+        builder.Services.Configure<HostFilteringOptions>(options => options.AllowedHosts = ["localhost"]);
+
+        // Reports a wrong body as an exception, so the code below can answer with a message.
+        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
+        // Without this, {"company": null} would put null into a string that must not be null.
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.RespectNullableAnnotations = true);
+
+        var app = builder.Build();
+
+        app.Use(async (context, next) =>
+        {
+            try
+            {
+                await next(context);
+            }
+            catch (BadHttpRequestException exception)
+            {
+                // 415 if the body is not marked as JSON, 400 if it cannot be read.
+                context.Response.StatusCode = exception.StatusCode;
+                await context.Response.WriteAsJsonAsync(
+                    new { error = "Send the application as JSON with text fields and the day as YYYY-MM-DD." });
+            }
+        });
+
+        app.MapGet("/api/applications", () => database.List());
+
+        app.MapGet("/api/applications/{id:int}", (int id) =>
+            database.Find(id) is { } details ? Results.Ok(details) : UnknownId(id));
+
+        app.MapPost("/api/applications", (ApplicationInput body) =>
+        {
+            var input = Rules.Trim(body);
+            var error = Rules.FindError(input);
+            if (error is not null) return Results.BadRequest(new { error });
+
+            var id = database.Create(input);
+            return Results.Created($"/api/applications/{id}", database.Find(id));
+        });
+
+        app.MapPut("/api/applications/{id:int}", (int id, ApplicationInput body) =>
+        {
+            var current = database.Find(id);
+            if (current is null) return UnknownId(id);
+
+            var input = Rules.Trim(body);
+            var error = Rules.FindError(input) ?? Rules.FindOrderError(input, current);
+            if (error is not null) return Results.BadRequest(new { error });
+
+            database.Update(id, input);
+            return Results.Ok(database.Find(id));
+        });
+
+        app.MapDelete("/api/applications/{id:int}", (int id) =>
+            database.Delete(id) ? Results.NoContent() : UnknownId(id));
+
+        app.MapGet("/api/statistics", () => database.GetStatistics());
+
+        return app;
+    }
+
+    private static IResult UnknownId(int id) =>
+        Results.NotFound(new { error = $"There is no application with the id {id}." });
+}
