@@ -59,7 +59,7 @@ The line above the board counts the applications per status. It also shows how m
 }
 ```
 
-`company`, `position` and `status` are required. `status` is `planned`, `sent`, `interview`, `offer` or `rejected`. `day` is the day of the status change. Without it, today is used, and if the status stays the same it is not saved.
+`company`, `position` and `status` are required. `status` is `planned`, `sent`, `interview`, `offer` or `rejected`. `day` is the day of the status change. Without it, the server uses today. It is ignored if the status stays the same.
 
 Wrong input gets status 400 and an unknown id gets 404, both with an `error` message. A body that is not marked as JSON gets 415.
 
@@ -112,7 +112,7 @@ The server only listens on your own computer, but any website open in your brows
 - There are no accounts. Everyone who can use your computer account can read the data.
 - The database file is not encrypted.
 - History entries cannot be edited. A status picked by mistake stays in the history and in the average after you change it back.
-- Only one status fits at a time, so a second interview is a case for the notes.
+- An application has one status at a time. A second interview can only be written into the notes.
 
 ## Tests
 
