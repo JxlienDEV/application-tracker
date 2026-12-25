@@ -8,7 +8,19 @@ A web app that runs on your own computer and keeps a list of your job applicatio
 
 The companies in the picture are invented. They come from the demo option.
 
-## Start
+## Download
+
+The finished program for 64-bit Windows is on the [releases page](https://github.com/JxlienDEV/application-tracker/releases/latest). Nothing has to be installed.
+
+1. Download `application-tracker-win-x64.zip` and unpack the whole zip. The program needs the files next to it.
+2. Double-click `ApplicationTracker.exe`. A console window opens, and the board opens in your browser.
+3. To stop the program, close the console window.
+
+Windows may show a warning because the program is not signed. GitHub Actions builds it from the code in this repository.
+
+To look around with invented applications first, open a terminal in the unpacked folder and start `.\ApplicationTracker.exe --demo`. From a terminal, the browser does not open by itself. The other options are listed below.
+
+## Start from the source code
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then:
 
@@ -101,8 +113,16 @@ The server is C# with ASP.NET Core. The page is plain HTML, CSS and JavaScript w
 | `src/Rules.cs` | Checks the input |
 | `src/Database.cs` | All SQL |
 | `src/DemoData.cs` | The invented applications |
+| `src/ConsoleWindow.cs` | Finds out if the program was started by double click |
 | `src/wwwroot/` | The page |
-| `tests/` | Tests for the rules, the database and the API |
+| `tests/` | Tests for the rules, the database, the API and the start by double click |
+| `licenses/` | License of the SQLite package, which is part of the download |
+
+### The download
+
+When I push a version tag, `.github/workflows/release.yml` runs the tests on Windows and builds the zip. Before it creates the release, it unpacks the zip in another folder, starts the program and requests the page.
+
+.NET is packed into `ApplicationTracker.exe`, so the file has about 100 MB. I also tried a normal folder. It was not smaller and had about 350 files, which makes the program hard to find.
 
 ### Protection against other websites
 
@@ -125,8 +145,10 @@ The server only listens on your own computer, but any website open in your brows
 dotnet test
 ```
 
-The API tests start the real server on a free port with an empty database in memory and send HTTP requests to it.
+The API tests start the real server on a free port with an empty database in memory and send HTTP requests to it. The tests for the start by double click only run on Windows.
 
 ## License
 
 [MIT](LICENSE)
+
+The download also contains .NET and Microsoft.Data.Sqlite (both MIT), SQLitePCLRaw (Apache 2.0) and SQLite (public domain). Their licenses are in its folder `licenses`.
