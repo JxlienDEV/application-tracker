@@ -116,7 +116,7 @@ The server is C# with ASP.NET Core. The page is plain HTML, CSS and JavaScript w
 | `src/ConsoleWindow.cs` | Finds out if the program was started by double click |
 | `src/wwwroot/` | The page |
 | `tests/` | Tests for the rules, the database, the API and the start by double click |
-| `licenses/` | License of the SQLite package, which is part of the download |
+| `licenses/` | License of the SQLite package and a note about the .NET runtime, both for the download |
 
 ### The download
 
@@ -151,4 +151,6 @@ The API tests start the real server on a free port with an empty database in mem
 
 [MIT](LICENSE)
 
-The download also contains .NET and Microsoft.Data.Sqlite (both MIT), SQLitePCLRaw (Apache 2.0) and SQLite (public domain). Their licenses are in its folder `licenses`.
+That is the license of my code. The download also contains Microsoft.Data.Sqlite (MIT), SQLitePCLRaw (Apache 2.0), SQLite (public domain) and .NET. Most of .NET is MIT too, but the runtime inside the Windows program is under the [.NET Library License](https://dotnet.microsoft.com/dotnet_library_license.htm). Microsoft explains this in its [license information for Windows](https://github.com/dotnet/core/blob/main/license-information-windows.md).
+
+The folder `licenses` in the download contains the other license texts and, for the runtime, a note with these two links.

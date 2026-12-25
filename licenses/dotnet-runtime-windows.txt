@@ -1,0 +1,10 @@
+.NET runtime for Windows
+
+Most of .NET is under the MIT license, see dotnet.txt.
+The .NET runtime inside ApplicationTracker.exe is different. Microsoft provides it under the .NET Library License:
+https://dotnet.microsoft.com/dotnet_library_license.htm
+
+The terms of that license apply to this part when you use the program or pass it on.
+
+Microsoft lists the files and their licenses here:
+https://github.com/dotnet/core/blob/main/license-information-windows.md
