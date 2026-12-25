@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using ApplicationTracker;
 using Microsoft.Data.Sqlite;
 
@@ -16,8 +17,7 @@ for (var i = 0; i < args.Length; i++)
     else
     {
         // Stop here, because a mistyped option must not open the wrong database.
-        Console.Error.WriteLine($"Cannot use the option {args[i]}. Options: --demo, --database <file>, --port <1 to 65535>");
-        return 1;
+        return Fail($"Cannot use the option {args[i]}. Options: --demo, --database <file>, --port <1 to 65535>");
     }
 }
 
@@ -35,8 +35,7 @@ try
 catch (Exception exception) when (
     exception is SqliteException or IOException or UnauthorizedAccessException or ArgumentException)
 {
-    Console.Error.WriteLine($"Cannot open the database {path}. {exception.Message}");
-    return 1;
+    return Fail($"Cannot open the database {path}. {exception.Message}");
 }
 using var closeAtTheEnd = database;
 if (demo) DemoData.Fill(database);
@@ -50,10 +49,23 @@ try
 }
 catch (IOException)
 {
-    Console.Error.WriteLine(
-        $"Cannot use port {port}. Is the app already running? Use --port <number> for another one.");
-    return 1;
+    return Fail($"Cannot use port {port}. Is the app already running? Use --port <number> for another one.");
 }
 Console.WriteLine($"Open {url} in the browser. Press Ctrl+C to stop.");
+// After a double click nobody has typed anything yet, so the page opens by itself.
+if (ConsoleWindow.IsOnlyForThisProgram())
+    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 await app.WaitForShutdownAsync();
 return 0;
+
+static int Fail(string message)
+{
+    Console.Error.WriteLine(message);
+    if (ConsoleWindow.IsOnlyForThisProgram())
+    {
+        // The window closes together with the program, so nobody could read the message.
+        Console.Error.WriteLine("Press Enter to close this window.");
+        Console.ReadLine();
+    }
+    return 1;
+}
