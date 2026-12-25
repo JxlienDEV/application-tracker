@@ -37,9 +37,11 @@ jobs:
           cp $web/*/THIRD-PARTY-NOTICES.TXT application-tracker/licenses/aspnetcore-notices.txt
       - run: Compress-Archive -Path application-tracker -DestinationPath application-tracker-win-x64.zip
         shell: pwsh
-      - name: Unpack the zip in another folder and check that the program finds its page
+      - name: Unpack the zip in another folder
+        run: Expand-Archive -Path application-tracker-win-x64.zip -DestinationPath "$env:RUNNER_TEMP/other folder"
+        shell: pwsh
+      - name: Check that the unpacked program finds its page
         run: |
-          unzip -q application-tracker-win-x64.zip -d "$RUNNER_TEMP/other folder"
           "$RUNNER_TEMP/other folder/application-tracker/ApplicationTracker.exe" --demo &
           curl -sSf --retry 20 --retry-delay 1 --retry-connrefused http://localhost:5080/ | grep "<title>Application Tracker</title>"
           curl -sSf http://localhost:5080/api/statistics
